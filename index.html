@@ -2,11 +2,19 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Tube Grab — YouTube Downloader</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="description" content="A beautiful, single-file YouTube downloader — Claude-inspired theme, Material 3 design.">
-<meta name="theme-color" content="#cc785c">
+<meta name="theme-color" content="#cc785c" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#181715" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tube Grab">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="color-scheme" content="light dark">
 <!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tube Grab — YouTube Downloader">
@@ -73,6 +81,33 @@
   .spinner{width:18px;height:18px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spin .7s linear infinite}
   @keyframes spin{to{transform:rotate(360deg)}}
   .hidden{display:none!important}
+
+  /* ---- polish ---- */
+  html{color-scheme:light dark}
+  body{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(900px 420px at 50% -120px,rgba(204,120,92,.16),transparent 70%),var(--canvas);background-attachment:fixed}
+  .tagline{font-family:'Lora',serif;font-style:italic;color:var(--olive);font-size:14px;padding:0 4px;margin-top:-8px}
+  .appbar .spacer{flex:1}
+  .btn-install{display:none;align-items:center;gap:6px;border:1px solid var(--hairline);background:var(--surface);color:var(--ink);font-family:'Poppins',sans-serif;font-weight:600;font-size:12px;padding:8px 12px;border-radius:999px;cursor:pointer;box-shadow:var(--shadow-1);transition:transform .1s}
+  .btn-install.show{display:inline-flex}
+  .btn-install:active{transform:scale(.96)}
+  .btn-paste{border:none;background:var(--coral-soft);color:var(--coral-active);font-family:'Poppins',sans-serif;font-weight:600;font-size:12px;padding:8px 12px;border-radius:999px;cursor:pointer;flex-shrink:0}
+  .btn-paste:active{transform:scale(.96)}
+  .btn-primary,.btn-download{position:relative;overflow:hidden}
+  .btn-primary:hover{filter:brightness(1.05)}
+  .offline{display:none;align-items:center;gap:8px;padding:10px 14px;border-radius:var(--radius-md);background:#fff4d6;color:#7a5b00;border:1px solid #f0e0a8;font-family:'JetBrains Mono',monospace;font-size:12px}
+  .offline.show{display:flex}
+  .ios-hint{display:none;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--olive);text-align:center;padding:0 8px}
+  .ios-hint.show{display:block}
+  @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+  @media (prefers-color-scheme:dark){
+    :root{--canvas:#141413;--surface:#1f1e1c;--surface-card:#2a2926;--ink:#faf9f5;--olive:#b0aea5;--warm-dark:#e8e6dc;--hairline:#33322e;--coral-soft:rgba(204,120,92,.2);--surface-dark:#faf9f5;--on-dark:#141413;--coral-active:#e29a80;--shadow-1:0 1px 2px rgba(0,0,0,.3),0 4px 24px rgba(0,0,0,.25);--shadow-2:0 2px 8px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.35)}
+    .input-wrap input::placeholder{color:#6f6d66}
+    .btn-download:active{background:#fff}
+    .status.error{background:#3a221b;color:#e29a80;border-color:#54312a}
+    .status.info{background:#1c2733;color:#8fb4d8;border-color:#2b3b4d}
+    .offline{background:#33290a;color:#e8c860;border-color:#4d3f12}
+    .btn-primary:active{background:#a9583e}
+  }
 </style>
 </head>
 <body>
@@ -83,12 +118,17 @@
       <h1>Tube Grab</h1>
       <div class="sub">Manew · powered by you-tube-dl-psi</div>
     </div>
+    <div class="spacer"></div>
+    <button id="installBtn" class="btn-install" type="button"><i data-lucide="download-cloud" style="width:14px;height:14px"></i> Install</button>
   </header>
+  <p class="tagline">Paste a link. Get the video or a clean MP3.</p>
+  <div id="offline" class="offline"><i data-lucide="wifi-off" style="width:16px;height:16px"></i> You're offline — connect to download.</div>
 
   <section class="search-card">
     <div class="input-wrap">
       <i data-lucide="link" style="width:20px;height:20px"></i>
-      <input id="query" type="text" placeholder="Paste a YouTube link or search…" autocomplete="off" spellcheck="false">
+      <input id="query" type="text" placeholder="Paste a YouTube link or search…" autocomplete="off" spellcheck="false" inputmode="url">
+      <button id="pasteBtn" class="btn-paste" type="button">Paste</button>
     </div>
     <div class="segmented" role="tablist">
       <button id="fmtAudio" role="tab"><i data-lucide="music"></i> Audio</button>
@@ -122,6 +162,7 @@
     </div>
   </article>
 
+  <div id="iosHint" class="ios-hint">To install: tap Share, then “Add to Home Screen”.</div>
   <footer class="footer">Only download content you have rights to</footer>
 </div>
 
@@ -304,6 +345,44 @@ $('downloadBtn').addEventListener('click', async () => {
     if (window.lucide) lucide.createIcons();
   }
 });
+
+// ---- PWA ----
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+}
+let deferredPrompt = null;
+const isStandalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  if (!isStandalone) $('installBtn').classList.add('show');
+});
+$('installBtn').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice.catch(() => {});
+  deferredPrompt = null;
+  $('installBtn').classList.remove('show');
+});
+window.addEventListener('appinstalled', () => $('installBtn').classList.remove('show'));
+if (/iphone|ipad|ipod/i.test(navigator.userAgent) && !isStandalone) $('iosHint').classList.add('show');
+
+function syncOffline() { $('offline').classList.toggle('show', !navigator.onLine); }
+window.addEventListener('online', syncOffline);
+window.addEventListener('offline', syncOffline);
+syncOffline();
+
+// Paste button + shortcuts (?mode=audio|video)
+$('pasteBtn').addEventListener('click', async () => {
+  try {
+    const t = (await navigator.clipboard.readText()).trim();
+    if (t) { $('query').value = t; if (navigator.vibrate) navigator.vibrate(10); fetchInfo(); }
+  } catch { $('query').focus(); setStatus('Long-press the box to paste.', 'info'); }
+});
+{
+  const m = new URLSearchParams(location.search).get('mode');
+  if (m === 'audio') $('fmtAudio').click();
+}
 
 lucide.createIcons();
 </script>
