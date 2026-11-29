@@ -46,6 +46,22 @@ module.exports = async (req, res) => {
     res.status(upstream.status);
     res.setHeader('Content-Type', contentType || 'application/octet-stream');
     res.setHeader('Access-Control-Allow-Origin', '*');
+    res.setHeader('Access-Control-Expose-Headers', 'Content-Disposition');
+
+    // Save with the original video/audio title instead of "proxy.mp4".
+    const rawName = req.query && req.query.filename;
+    if (rawName && upstream.ok) {
+      const name = String(rawName)
+        .replace(/[\\/:*?"<>|\x00-\x1f]/g, '')
+        .replace(/\s+/g, ' ')
+        .trim()
+        .slice(0, 150) || 'download';
+      const ascii = name.replace(/[^\x20-\x7e]/g, '_').replace(/["%]/g, '_');
+      res.setHeader(
+        'Content-Disposition',
+        `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(name)}`
+      );
+    }
 
     if (isBinary) {
       // Stream binary media

@@ -91,8 +91,8 @@
       <input id="query" type="text" placeholder="Paste a YouTube link or search…" autocomplete="off" spellcheck="false">
     </div>
     <div class="segmented" role="tablist">
-      <button id="fmtAudio" class="active" role="tab"><i data-lucide="music"></i> Audio</button>
-      <button id="fmtVideo" role="tab"><i data-lucide="video"></i> Video</button>
+      <button id="fmtAudio" role="tab"><i data-lucide="music"></i> Audio</button>
+      <button id="fmtVideo" class="active" role="tab"><i data-lucide="video"></i> Video</button>
     </div>
     <button id="searchBtn" class="btn-primary">
       <i data-lucide="search" style="width:18px;height:18px"></i>
@@ -113,7 +113,7 @@
         <i data-lucide="clock" style="width:13px;height:13px"></i>
         <span id="metaDuration">—</span>
         <span class="dot"></span>
-        <span id="metaFormat">audio</span>
+        <span id="metaFormat">video</span>
       </div>
       <button class="btn-download" id="downloadBtn">
         <i data-lucide="download" style="width:18px;height:18px"></i>
@@ -134,7 +134,7 @@ const IS_VERCEL = /(^|\.)vercel\.app$/.test(location.hostname);
 const PROXIES = IS_VERCEL
   ? [SAME_ORIGIN_PROXY]
   : ['', 'https://api.allorigins.win/raw?url='];
-let currentFormat = 'audio';
+let currentFormat = 'video';
 let currentInfo = null;
 const $ = (id) => document.getElementById(id);
 
@@ -227,8 +227,12 @@ $('downloadBtn').addEventListener('click', async () => {
   const dl = currentInfo.ytdl.download;
   const target = `${API_BASE}/youtube/download?url=${encodeURIComponent(dl)}`;
   // Stream via our same-origin proxy on Vercel; on Pages, open the API proxy directly.
+  // Original YouTube title as the saved filename (audio is MP4-container audio -> .m4a).
+  const baseTitle = (currentInfo.ytdl.title || 'download').trim();
+  const ext = currentFormat === 'audio' ? 'm4a' : 'mp4';
+  const filename = `${baseTitle}.${ext}`;
   const proxy = IS_VERCEL
-    ? SAME_ORIGIN_PROXY + encodeURIComponent(target)
+    ? SAME_ORIGIN_PROXY + encodeURIComponent(target) + '&filename=' + encodeURIComponent(filename)
     : target;
   const btn = $('downloadBtn');
   btn.disabled = true;
@@ -237,13 +241,12 @@ $('downloadBtn').addEventListener('click', async () => {
   try {
     const a = document.createElement('a');
     a.href = proxy;
-    a.target = '_blank';
     a.rel = 'noopener';
-    a.download = '';
+    a.download = filename;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    setStatus('Download started in a new tab. Long videos may take a moment.', 'info');
+    setStatus('Download started. Long videos may take a moment.', 'info');
   } catch (e) {
     setStatus('Download failed: ' + e.message, 'error');
   } finally {
