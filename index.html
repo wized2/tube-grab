@@ -125,6 +125,7 @@
   <footer class="footer">Only download content you have rights to</footer>
 </div>
 
+<script src="https://cdn.jsdelivr.net/npm/lamejs@1.2.1/lame.min.js"></script>
 <script>
 const API_BASE = 'https://you-tube-dl-psi.vercel.app';
 // When deployed on Vercel, use our own same-origin serverless proxy (no CORS).
@@ -220,6 +221,43 @@ async function fetchInfo() {
 $('searchBtn').addEventListener('click', fetchInfo);
 $('query').addEventListener('keydown', (e) => { if (e.key === 'Enter') fetchInfo(); });
 
+async function toMp3(arrayBuf, onProgress) {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  const ctx = new AC();
+  const audio = await ctx.decodeAudioData(arrayBuf);
+  ctx.close && ctx.close();
+  const ch = Math.min(audio.numberOfChannels, 2);
+  const enc = new lamejs.Mp3Encoder(ch, audio.sampleRate, 128);
+  const toI16 = (f) => {
+    const o = new Int16Array(f.length);
+    for (let i = 0; i < f.length; i++) {
+      const v = Math.max(-1, Math.min(1, f[i]));
+      o[i] = v < 0 ? v * 0x8000 : v * 0x7fff;
+    }
+    return o;
+  };
+  const left = toI16(audio.getChannelData(0));
+  const right = ch > 1 ? toI16(audio.getChannelData(1)) : null;
+  const parts = [], BLOCK = 1152 * 20;
+  for (let i = 0; i < left.length; i += BLOCK) {
+    const l = left.subarray(i, i + BLOCK);
+    const buf = ch > 1 ? enc.encodeBuffer(l, right.subarray(i, i + BLOCK)) : enc.encodeBuffer(l);
+    if (buf.length) parts.push(buf);
+    if (onProgress && (i / BLOCK) % 25 === 0) { onProgress(i / left.length); await new Promise(r => setTimeout(r)); }
+  }
+  const end = enc.flush();
+  if (end.length) parts.push(end);
+  return new Blob(parts, { type: 'audio/mpeg' });
+}
+
+function saveBlob(blob, name) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 60000);
+}
+
 $('downloadBtn').addEventListener('click', async () => {
   if (!currentInfo || !currentInfo.ytdl || !currentInfo.ytdl.download) {
     setStatus('No download link available. Fetch info first.', 'error'); return;
@@ -227,9 +265,9 @@ $('downloadBtn').addEventListener('click', async () => {
   const dl = currentInfo.ytdl.download;
   const target = `${API_BASE}/youtube/download?url=${encodeURIComponent(dl)}`;
   // Stream via our same-origin proxy on Vercel; on Pages, open the API proxy directly.
-  // Original YouTube title as the saved filename (audio is MP4-container audio -> .m4a).
+  // Original YouTube title as the saved filename (audio is converted to MP3 in the browser).
   const baseTitle = (currentInfo.ytdl.title || 'download').trim();
-  const ext = currentFormat === 'audio' ? 'm4a' : 'mp4';
+  const ext = currentFormat === 'audio' ? 'mp3' : 'mp4';
   const filename = `${baseTitle}.${ext}`;
   const proxy = IS_VERCEL
     ? SAME_ORIGIN_PROXY + encodeURIComponent(target) + '&filename=' + encodeURIComponent(filename)
@@ -239,6 +277,17 @@ $('downloadBtn').addEventListener('click', async () => {
   btn.innerHTML = '<span class="spinner" style="border-color:rgba(255,255,255,.35);border-top-color:#fff"></span><span>Preparing…</span>';
   setStatus('Opening download…', 'info');
   try {
+    if (currentFormat === 'audio') {
+      setStatus('Downloading audio…', 'info');
+      const res = await fetch(proxy);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      const buf = await res.arrayBuffer();
+      setStatus('Converting to MP3…', 'info');
+      const mp3 = await toMp3(buf, (p) => setStatus('Converting to MP3… ' + Math.round(p * 100) + '%', 'info'));
+      saveBlob(mp3, filename);
+      setStatus('MP3 saved.', 'info');
+      return;
+    }
     const a = document.createElement('a');
     a.href = proxy;
     a.rel = 'noopener';
