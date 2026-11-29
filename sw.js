@@ -1,5 +1,5 @@
 // Tube Grab service worker — app shell offline, API/downloads always live.
-const VERSION = 'tubegrab-v1';
+const VERSION = 'tubegrab-v2';
 const SHELL = ['/', '/manifest.webmanifest', '/favicon.svg', '/icons/icon-192.png', '/icons/icon-512.png'];
 
 self.addEventListener('install', (e) => {
