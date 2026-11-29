@@ -88,9 +88,16 @@
   html[data-theme="dark"]{color-scheme:dark}
   body{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(900px 420px at 50% -120px,rgba(204,120,92,.16),transparent 70%),var(--canvas);background-attachment:fixed}
   .tagline{font-family:'Lora',serif;font-style:italic;color:var(--olive);font-size:14px;padding:0 4px;margin-top:-8px}
-  .appbar .spacer{flex:1}
-  .appbar .sub{white-space:nowrap}
-  @media (max-width:400px){.appbar .sub{letter-spacing:.02em;font-size:9px}.appbar{gap:10px}}
+  .appbar .spacer{display:none}
+  .appbar .logo{flex:0 0 40px;width:40px;height:40px}
+  .appbar .titles{flex:1 1 auto;min-width:0}
+  .appbar h1{white-space:nowrap}
+  @media (max-width:340px){.appbar h1{font-size:17px}.appbar .logo{flex-basis:34px;width:34px;height:34px}}
+  .appbar .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .appbar .theme-toggle,.appbar .btn-install{flex:0 0 auto}
+  .theme-toggle{flex:0 0 38px}
+  .btn-install{white-space:nowrap;padding:8px 11px}
+  @media (max-width:420px){.appbar{gap:8px}.appbar .sub{letter-spacing:.02em;font-size:9px}.btn-install{padding:8px 10px;font-size:11px}}
   .btn-install{display:none;align-items:center;gap:6px;border:1px solid var(--hairline);background:var(--surface);color:var(--ink);font-family:'Poppins',sans-serif;font-weight:600;font-size:12px;padding:8px 12px;border-radius:999px;cursor:pointer;box-shadow:var(--shadow-1);transition:transform .1s}
   .btn-install.show{display:inline-flex}
   .btn-install:active{transform:scale(.96)}
@@ -121,7 +128,7 @@
 <div class="app">
   <header class="appbar">
     <div class="logo"><i data-lucide="youtube" style="width:22px;height:22px"></i></div>
-    <div>
+    <div class="titles">
       <h1>Tube Grab</h1>
       <div class="sub">Manew · powered by you-tube-dl-psi</div>
     </div>
