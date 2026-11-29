@@ -6,15 +6,15 @@
 <title>Tube Grab — YouTube Downloader</title>
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <meta name="description" content="A beautiful, single-file YouTube downloader — Claude-inspired theme, Material 3 design.">
-<meta name="theme-color" content="#cc785c" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#181715" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#cc785c" id="themeColor">
+<script>try{if(localStorage.getItem('tg-theme')==='dark')document.documentElement.setAttribute('data-theme','dark')}catch(e){}</script>
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Tube Grab">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="color-scheme" content="light dark">
+
 <!-- Open Graph -->
 <meta property="og:type" content="website">
 <meta property="og:title" content="Tube Grab — YouTube Downloader">
@@ -51,7 +51,8 @@
   .search-card{background:var(--surface);border:1px solid var(--hairline);border-radius:var(--radius-lg);padding:16px;display:flex;flex-direction:column;gap:12px;box-shadow:var(--shadow-1)}
   .input-wrap{display:flex;align-items:center;gap:10px;background:var(--canvas);border:1px solid var(--hairline);border-radius:var(--radius-md);padding:0 12px;height:52px;transition:border-color .2s,box-shadow .2s}
   .input-wrap:focus-within{border-color:var(--coral);box-shadow:0 0 0 3px var(--coral-soft)}
-  .input-wrap i{color:var(--olive);flex-shrink:0}
+  .input-wrap i,.input-wrap svg{color:var(--olive);flex-shrink:0}
+  .input-wrap input{min-width:0}
   .input-wrap input{flex:1;border:none;outline:none;background:transparent;font-family:'Lora',serif;font-size:15px;color:var(--ink);height:100%}
   .input-wrap input::placeholder{color:#a8a69d}
   .segmented{display:flex;background:var(--canvas);border:1px solid var(--hairline);border-radius:999px;padding:4px;gap:4px}
@@ -83,13 +84,21 @@
   .hidden{display:none!important}
 
   /* ---- polish ---- */
-  html{color-scheme:light dark}
+  html{color-scheme:light}
+  html[data-theme="dark"]{color-scheme:dark}
   body{padding:max(16px,env(safe-area-inset-top)) max(16px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));background:radial-gradient(900px 420px at 50% -120px,rgba(204,120,92,.16),transparent 70%),var(--canvas);background-attachment:fixed}
   .tagline{font-family:'Lora',serif;font-style:italic;color:var(--olive);font-size:14px;padding:0 4px;margin-top:-8px}
   .appbar .spacer{flex:1}
+  .appbar .sub{white-space:nowrap}
+  @media (max-width:400px){.appbar .sub{letter-spacing:.02em;font-size:9px}.appbar{gap:10px}}
   .btn-install{display:none;align-items:center;gap:6px;border:1px solid var(--hairline);background:var(--surface);color:var(--ink);font-family:'Poppins',sans-serif;font-weight:600;font-size:12px;padding:8px 12px;border-radius:999px;cursor:pointer;box-shadow:var(--shadow-1);transition:transform .1s}
   .btn-install.show{display:inline-flex}
   .btn-install:active{transform:scale(.96)}
+  .theme-toggle{width:38px;height:38px;border-radius:50%;border:1px solid var(--hairline);background:var(--surface);color:var(--ink);display:grid;place-items:center;cursor:pointer;box-shadow:var(--shadow-1);transition:transform .15s}
+  .theme-toggle:active{transform:scale(.92) rotate(15deg)}
+  .theme-toggle .i-sun{display:none}
+  html[data-theme="dark"] .theme-toggle .i-sun{display:block}
+  html[data-theme="dark"] .theme-toggle .i-moon{display:none}
   .btn-paste{border:none;background:var(--coral-soft);color:var(--coral-active);font-family:'Poppins',sans-serif;font-weight:600;font-size:12px;padding:8px 12px;border-radius:999px;cursor:pointer;flex-shrink:0}
   .btn-paste:active{transform:scale(.96)}
   .btn-primary,.btn-download{position:relative;overflow:hidden}
@@ -99,15 +108,13 @@
   .ios-hint{display:none;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--olive);text-align:center;padding:0 8px}
   .ios-hint.show{display:block}
   @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-  @media (prefers-color-scheme:dark){
-    :root{--canvas:#141413;--surface:#1f1e1c;--surface-card:#2a2926;--ink:#faf9f5;--olive:#b0aea5;--warm-dark:#e8e6dc;--hairline:#33322e;--coral-soft:rgba(204,120,92,.2);--surface-dark:#faf9f5;--on-dark:#141413;--coral-active:#e29a80;--shadow-1:0 1px 2px rgba(0,0,0,.3),0 4px 24px rgba(0,0,0,.25);--shadow-2:0 2px 8px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.35)}
-    .input-wrap input::placeholder{color:#6f6d66}
-    .btn-download:active{background:#fff}
-    .status.error{background:#3a221b;color:#e29a80;border-color:#54312a}
-    .status.info{background:#1c2733;color:#8fb4d8;border-color:#2b3b4d}
-    .offline{background:#33290a;color:#e8c860;border-color:#4d3f12}
-    .btn-primary:active{background:#a9583e}
-  }
+  html[data-theme="dark"]{--canvas:#141413;--surface:#1f1e1c;--surface-card:#2a2926;--ink:#faf9f5;--olive:#b0aea5;--warm-dark:#e8e6dc;--hairline:#33322e;--coral-soft:rgba(204,120,92,.2);--surface-dark:#faf9f5;--on-dark:#141413;--coral-active:#e29a80;--shadow-1:0 1px 2px rgba(0,0,0,.3),0 4px 24px rgba(0,0,0,.25);--shadow-2:0 2px 8px rgba(0,0,0,.35),0 12px 32px rgba(0,0,0,.35)}
+  html[data-theme="dark"] .input-wrap input::placeholder{color:#6f6d66}
+  html[data-theme="dark"] .btn-download:active{background:#fff}
+  html[data-theme="dark"] .status.error{background:#3a221b;color:#e29a80;border-color:#54312a}
+  html[data-theme="dark"] .status.info{background:#1c2733;color:#8fb4d8;border-color:#2b3b4d}
+  html[data-theme="dark"] .offline{background:#33290a;color:#e8c860;border-color:#4d3f12}
+  html[data-theme="dark"] .btn-primary:active{background:#a9583e}
 </style>
 </head>
 <body>
@@ -119,6 +126,7 @@
       <div class="sub">Manew · powered by you-tube-dl-psi</div>
     </div>
     <div class="spacer"></div>
+    <button id="themeToggle" class="theme-toggle" type="button" aria-label="Toggle dark mode"><i data-lucide="moon" class="i-moon" style="width:18px;height:18px"></i><i data-lucide="sun" class="i-sun" style="width:18px;height:18px"></i></button>
     <button id="installBtn" class="btn-install" type="button"><i data-lucide="download-cloud" style="width:14px;height:14px"></i> Install</button>
   </header>
   <p class="tagline">Paste a link. Get the video or a clean MP3.</p>
@@ -127,7 +135,7 @@
   <section class="search-card">
     <div class="input-wrap">
       <i data-lucide="link" style="width:20px;height:20px"></i>
-      <input id="query" type="text" placeholder="Paste a YouTube link or search…" autocomplete="off" spellcheck="false" inputmode="url">
+      <input id="query" type="text" placeholder="Paste a YouTube link…" autocomplete="off" spellcheck="false" inputmode="url">
       <button id="pasteBtn" class="btn-paste" type="button">Paste</button>
     </div>
     <div class="segmented" role="tablist">
@@ -344,6 +352,20 @@ $('downloadBtn').addEventListener('click', async () => {
     btn.innerHTML = '<i data-lucide="download" style="width:18px;height:18px"></i><span>Download</span>';
     if (window.lucide) lucide.createIcons();
   }
+});
+
+// ---- Theme (light default, manual toggle) ----
+function applyTheme(t) {
+  if (t === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+  else document.documentElement.removeAttribute('data-theme');
+  const m = document.getElementById('themeColor');
+  if (m) m.setAttribute('content', t === 'dark' ? '#181715' : '#cc785c');
+}
+applyTheme(document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light');
+$('themeToggle').addEventListener('click', () => {
+  const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+  applyTheme(next);
+  try { localStorage.setItem('tg-theme', next); } catch {}
 });
 
 // ---- PWA ----
