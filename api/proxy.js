@@ -2,6 +2,9 @@
 // Usage: /api/proxy?url=<encoded target url>
 // Returns the target response body with permissive CORS headers.
 
+const { Readable } = require('node:stream');
+const { pipeline } = require('node:stream/promises');
+
 module.exports = async (req, res) => {
   // CORS preflight
   res.setHeader('Access-Control-Allow-Origin', '*');
@@ -40,8 +43,7 @@ module.exports = async (req, res) => {
       headers: { 'User-Agent': 'TubeGrab/1.0' },
     });
 
-    const contentType = upstream.headers.get('content-type') || '';
-    const isBinary = /audio|video|octet-stream|mpeg|mp4/i.test(contentType);
+    const contentType = upstream.headers.get('content-type');
 
     res.status(upstream.status);
     res.setHeader('Content-Type', contentType || 'application/octet-stream');
@@ -63,16 +65,26 @@ module.exports = async (req, res) => {
       );
     }
 
-    if (isBinary) {
-      // Stream binary media
-      const ab = await upstream.arrayBuffer();
-      res.setHeader('Content-Length', ab.byteLength);
-      res.send(Buffer.from(ab));
-    } else {
-      const text = await upstream.text();
-      res.send(text);
+    // Content-Length only matches the bytes we send if fetch didn't decompress.
+    const length = upstream.headers.get('content-length');
+    if (length && !upstream.headers.get('content-encoding')) {
+      res.setHeader('Content-Length', length);
     }
+
+    // Stream instead of buffering: Vercel rejects buffered responses over 4.5 MB.
+    if (!upstream.body) {
+      res.end();
+      return;
+    }
+    await pipeline(Readable.fromWeb(upstream.body), res);
   } catch (err) {
+    // Once bytes are on the wire we can only drop the connection.
+    if (res.headersSent) {
+      res.destroy(err);
+      return;
+    }
+    res.removeHeader('Content-Length');
+    res.removeHeader('Content-Disposition');
     res.status(502).json({ error: 'upstream fetch failed', detail: String(err) });
   }
 };
